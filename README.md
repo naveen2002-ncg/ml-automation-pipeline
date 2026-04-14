@@ -1,93 +1,146 @@
-# ML Automation Pipeline — CI/CD Integrated
+# ML Automation Pipeline
 
-A modular Python automation framework for ML model training, evaluation, and reporting — containerised with Docker and integrated with GitHub Actions CI/CD.
+Production-style machine learning automation project built with Python, OOP design, unit tests, Docker, and GitHub Actions CI/CD.
 
-## Architecture
+## What This Project Does
 
-```
-DataLoader → ModelTrainer → Evaluator → Reporter
-```
+This pipeline trains and evaluates a classification model from end to end, then exports artifacts that can be used in local development and CI.
 
-Each stage is an independent OOP class. The pipeline orchestrator (`run_pipeline.py`) wires them together and uses multithreading for parallel data loading and reporter initialisation.
-
-## Project structure
+Pipeline flow:
 
 ```
-ml-automation-pipeline/
-├── .github/workflows/pipeline.yml   ← CI/CD: tests → pipeline → Docker build
+DataLoader -> ModelTrainer -> Evaluator -> Reporter
+```
+
+- `DataLoader`: loads and splits the dataset
+- `ModelTrainer`: builds, trains, and saves a model
+- `Evaluator`: computes metrics and enforces an accuracy threshold
+- `Reporter`: writes structured run outputs (`report.json`, `pipeline.log`)
+
+The pipeline entrypoint is `run_pipeline.py`.
+
+## Tech Stack
+
+- Python 3.10+
+- scikit-learn
+- numpy
+- pytest
+- Docker / Docker Compose
+- GitHub Actions
+
+## Repository Structure
+
+```
+.
+├── .github/workflows/pipeline.yml
 ├── src/
-│   ├── data_loader.py               ← DataLoader class
-│   ├── model_trainer.py             ← ModelTrainer class
-│   ├── evaluator.py                 ← Evaluator class (with CI quality gate)
-│   └── reporter.py                  ← Reporter class (JSON report + log)
-├── tests/                           ← pytest unit tests for each class
-├── results/                         ← auto-generated reports and logs
-├── run_pipeline.py                  ← pipeline entrypoint
+│   ├── __init__.py
+│   ├── config.py
+│   ├── data_loader.py
+│   ├── model_trainer.py
+│   ├── evaluator.py
+│   └── reporter.py
+├── tests/
+│   ├── test_data_loader.py
+│   ├── test_trainer.py
+│   ├── test_evaluator.py
+│   └── test_pipeline_smoke.py
+├── run_pipeline.py
+├── requirements.txt
 ├── Dockerfile
-├── docker-compose.yml
-└── requirements.txt
+└── docker-compose.yml
 ```
 
-## Key features
+## Getting Started
 
-- **OOP design** — each pipeline stage is a separate class with clear responsibilities
-- **Multithreading** — data loading and reporter initialisation run in parallel threads
-- **CI/CD quality gate** — pipeline exits with code 1 if model accuracy drops below threshold, failing the GitHub Actions run automatically
-- **Docker** — fully containerised; runs identically in local and CI environments
-- **Automated tests** — pytest suite covering all classes; tests must pass before pipeline runs
+### 1) Install dependencies
 
-## Running locally
-
-**Without Docker:**
 ```bash
 pip install -r requirements.txt
+```
+
+### 2) Run tests
+
+```bash
+python -m pytest tests/ -v
+```
+
+### 3) Run the pipeline
+
+```bash
 python run_pipeline.py
 ```
 
-**With Docker:**
+## Docker Usage
+
+Run pipeline in Docker:
+
 ```bash
 docker-compose up pipeline
 ```
 
-**Run tests:**
+Run tests in Docker:
+
 ```bash
-python -m pytest tests/ -v
-# or with Docker:
 docker-compose up test
 ```
 
-## Runtime configuration
+## Runtime Configuration
 
-You can override defaults with environment variables:
+All runtime settings can be overridden with environment variables.
 
-- `PIPELINE_TEST_SIZE` (default `0.2`)
-- `PIPELINE_RANDOM_STATE` (default `42`)
-- `PIPELINE_N_ESTIMATORS` (default `100`)
-- `PIPELINE_ACCURACY_THRESHOLD` (default `0.85`)
-- `PIPELINE_RESULTS_DIR` (default `results`)
-- `PIPELINE_MODEL_PATH` (default `results/model.pkl`)
-- `PIPELINE_REPORT_PATH` (default `results/report.json`)
-- `PIPELINE_LOG_PATH` (default `results/pipeline.log`)
+| Variable | Default | Description |
+|---|---|---|
+| `PIPELINE_TEST_SIZE` | `0.2` | Fraction of data used for test split |
+| `PIPELINE_RANDOM_STATE` | `42` | Random seed for reproducibility |
+| `PIPELINE_N_ESTIMATORS` | `100` | Number of trees in RandomForest |
+| `PIPELINE_ACCURACY_THRESHOLD` | `0.85` | Minimum accuracy required to pass |
+| `PIPELINE_RESULTS_DIR` | `results` | Base directory for outputs |
+| `PIPELINE_MODEL_PATH` | `results/model.pkl` | Trained model output path |
+| `PIPELINE_REPORT_PATH` | `results/report.json` | JSON report output path |
+| `PIPELINE_LOG_PATH` | `results/pipeline.log` | Run log output path |
 
-Example:
-```bash
-set PIPELINE_ACCURACY_THRESHOLD=0.9
+Windows PowerShell example:
+
+```powershell
+$env:PIPELINE_ACCURACY_THRESHOLD="0.90"
 python run_pipeline.py
 ```
 
-## CI/CD pipeline (GitHub Actions)
+## Expected Output
 
-| Trigger | What runs |
-|---|---|
-| Push / PR to `main` or `develop` | Tests → Pipeline → Docker build |
-| Every Monday 6am UTC | Scheduled pipeline run |
-| Manual dispatch | Full pipeline on demand |
+After a successful run, the `results/` folder contains:
 
-The `pipeline` and `docker` jobs only run if the `test` job passes. Pipeline reports are uploaded as GitHub Actions artifacts on every run.
+- `model.pkl`: serialized trained model
+- `report.json`: structured run report with metrics and status
+- `pipeline.log`: append-only run history summary
 
-## Output
+Console output includes:
 
-After each run, `results/` contains:
-- `report.json` — structured metrics (accuracy, F1, training time, status)
-- `pipeline.log` — one-line summary per run
-- `model.pkl` — serialised trained model
+- stage-wise logs for loading/training/evaluation
+- final report summary block
+- exit code `0` on success, `1` if threshold check fails
+
+## CI/CD Workflow
+
+GitHub Actions workflow: `.github/workflows/pipeline.yml`
+
+Triggers:
+
+- Push to `main` or `develop`
+- Pull request targeting `main`
+- Scheduled weekly run
+- Manual workflow dispatch
+
+Job sequence:
+
+1. Run unit tests
+2. Run ML pipeline (only if tests pass)
+3. Build and run Docker image (only if tests pass)
+
+Pipeline artifacts from `results/` are uploaded for inspection.
+
+## Notes
+
+- Use `python -m pytest` instead of `pytest` if `pytest` is not in PATH.
+- Generated runtime files under `results/` are intentionally ignored by Git.
