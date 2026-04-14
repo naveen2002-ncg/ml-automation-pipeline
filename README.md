@@ -121,6 +121,24 @@ Console output includes:
 - final report summary block
 - exit code `0` on success, `1` if threshold check fails
 
+## Demo Result
+
+Latest local run snapshot:
+
+- Status: `success`
+- Accuracy: `0.9`
+- F1 (macro): `0.8997`
+- Precision (macro): `0.9024`
+- Recall (macro): `0.9`
+- Threshold: `0.85` (`passed_threshold: true`)
+- Training time: `0.1305s`
+
+Artifacts produced:
+
+- `results/report.json`
+- `results/pipeline.log`
+- `results/model.pkl`
+
 ## CI/CD Workflow
 
 GitHub Actions workflow: `.github/workflows/pipeline.yml`
